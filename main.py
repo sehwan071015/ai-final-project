@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+from decimal import Decimal, InvalidOperation
 
 import config
 
@@ -21,6 +22,21 @@ def 읽기(경로):
             행들.append(행)
     return 행들
 
+def 시간을_분으로(원값):
+    """시간 글자를 분 단위 정수로 바꾼다. 바꿀 수 없으면 ValueError."""
+    문자열 = 원값.strip()
+    try:
+        if 문자열.endswith("분"):
+            분값 = Decimal(문자열[:-1].strip())
+        elif 문자열.endswith("시간"):
+            분값 = Decimal(문자열[:-2].strip()) * 60
+        else:
+            분값 = Decimal(문자열)          # 단위가 없으면 분으로 본다
+    except InvalidOperation:
+        raise ValueError("숫자로 바꿀 수 없음: " + 원값)
+    if not 분값.is_finite() or 분값 != 분값.to_integral_value():
+        raise ValueError("분으로 딱 떨어지지 않음: " + 원값)
+    return int(분값)
 
 def 정제(행들, 설정):
     """쓸 수 없는 행을 걸러 내고 (날짜, 분류, 수치) 목록으로 바꾼다."""
@@ -36,7 +52,7 @@ def 정제(행들, 설정):
             continue
 
         try:
-            값 = int(원값)
+            값 = 시간을_분으로(원값)
         except ValueError:
             버림["숫자가 아님"] += 1
             continue
