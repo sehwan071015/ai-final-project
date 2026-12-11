@@ -12,7 +12,6 @@ import csv
 import sys
 from decimal import Decimal, InvalidOperation
 
-
 import config
 
 
@@ -152,6 +151,35 @@ def 찾기_결과_출력하기(남김, 이름, 단위):
         print("있는 종목: %s" % " · ".join(있는_종목))
 
 
+def 결과_내보내기(남김, 경로):
+    """종목별 합계, 건수, 최댓값을 CSV 파일로 저장한다."""
+    집계 = {}
+    for 날짜, 종목, 값 in 남김:
+        if 종목 not in 집계:
+            집계[종목] = {"합계": 0, "건수": 0, "최댓값": 값}
+
+        집계[종목]["합계"] += 값
+        집계[종목]["건수"] += 1
+        if 값 > 집계[종목]["최댓값"]:
+            집계[종목]["최댓값"] = 값
+
+    with open(경로, "w", newline="", encoding="utf-8-sig") as 파일:
+        writer = csv.writer(파일)
+        writer.writerow(["종목", "합계", "건수", "최댓값"])
+
+        for 종목, 값들 in sorted(
+            집계.items(),
+            key=lambda 항목: 항목[1]["합계"],
+            reverse=True,
+        ):
+            writer.writerow([
+                종목,
+                값들["합계"],
+                값들["건수"],
+                값들["최댓값"],
+            ])
+
+
 def main():
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -169,6 +197,10 @@ def main():
 
     if len(sys.argv) > 1:
         찾기_결과_출력하기(남김, sys.argv[1], 설정["단위"])
+
+    결과_경로 = "결과_" + 설정["이름"] + ".csv"
+    결과_내보내기(남김, 결과_경로)
+    print("결과를 %s 에 저장했습니다" % 결과_경로)
 
 
 if __name__ == "__main__":
