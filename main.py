@@ -9,7 +9,9 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import sys
 from decimal import Decimal, InvalidOperation
+
 
 import config
 
@@ -21,6 +23,7 @@ def 읽기(경로):
         for 행 in csv.DictReader(f):
             행들.append(행)
     return 행들
+
 
 def 시간을_분으로(원값):
     """시간 글자를 분 단위 정수로 바꾼다. 바꿀 수 없으면 ValueError."""
@@ -37,6 +40,7 @@ def 시간을_분으로(원값):
     if not 분값.is_finite() or 분값 != 분값.to_integral_value():
         raise ValueError("분으로 딱 떨어지지 않음: " + 원값)
     return int(분값)
+
 
 def 정제(행들, 설정):
     """쓸 수 없는 행을 걸러 내고 (날짜, 분류, 수치) 목록으로 바꾼다."""
@@ -109,6 +113,45 @@ def 분석하고_출력하기(남김, 설정):
     else:
         print("전체 평균: 분석할 행이 없습니다")
 
+
+def 종목_찾기(남김, 이름):
+    """남김 목록에서 이름이 같은 종목의 기록만 골라 돌려준다."""
+    찾은_기록 = []
+    for 날짜, 종목, 값 in 남김:
+        if 종목 == 이름:
+            찾은_기록.append((날짜, 종목, 값))
+    return 찾은_기록
+
+
+def 찾기_결과_출력하기(남김, 이름, 단위):
+    """찾은 종목의 건수 · 합계 · 최댓값 · 평균을 찍는다. 없으면 있는 종목을 알려 준다."""
+    이름 = 이름.strip()
+    찾은_기록 = 종목_찾기(남김, 이름)
+
+    print()
+    if 찾은_기록:
+        합계 = 0
+        최댓값 = 찾은_기록[0][2]
+        for 날짜, 종목, 값 in 찾은_기록:
+            합계 += 값
+            if 값 > 최댓값:
+                최댓값 = 값
+
+        건수 = len(찾은_기록)
+        print("[%s 통계]" % 이름)
+        print("건수: %d" % 건수)
+        print("합계: %s %s" % (format(합계, ","), 단위))
+        print("최댓값: %s %s" % (format(최댓값, ","), 단위))
+        print("평균: %.1f %s" % (합계 / 건수, 단위))
+    else:
+        있는_종목 = []
+        for 날짜, 종목, 값 in 남김:
+            if 종목 not in 있는_종목:
+                있는_종목.append(종목)
+        print("%s 종목은 기록이 없습니다" % 이름)
+        print("있는 종목: %s" % " · ".join(있는_종목))
+
+
 def main():
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -123,6 +166,9 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+
+    if len(sys.argv) > 1:
+        찾기_결과_출력하기(남김, sys.argv[1], 설정["단위"])
 
 
 if __name__ == "__main__":
